@@ -29,7 +29,6 @@ jobs:
           sudo apt-get install -y libfontconfig1-dev libfreetype-dev libexpat1-dev
 
       - uses: dtolnay/rust-toolchain@1.96
-      - uses: Swatinem/rust-cache@v2
 
 
       - name: Build oxibrowser (browser feature, release)
