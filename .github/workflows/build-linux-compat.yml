@@ -1,0 +1,61 @@
+name: Build Linux binary (glibc 2.35 compat)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Upstream tag or branch to build (empty = fork main)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: oxibrowser linux-amd64 glibc235
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libfreetype-dev libexpat1-dev
+
+      - uses: dtolnay/rust-toolchain@1.96
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build oxibrowser (browser feature, release)
+        run: cargo build --release --features browser -p oxibrowser
+
+      - name: Package artifact
+        run: |
+          mkdir -p dist
+          cp target/release/oxibrowser dist/oxibrowser-linux-amd64
+          chmod +x dist/oxibrowser-linux-amd64
+          sha256sum dist/oxibrowser-linux-amd64 > dist/oxibrowser-linux-amd64.sha256
+          file dist/oxibrowser-linux-amd64
+          ldd dist/oxibrowser-linux-amd64 || true
+          ls -la dist/
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oxibrowser-linux-amd64-glibc235
+          path: dist/oxibrowser-linux-amd64*
+
+      - name: Publish fork release
+        if: ${{ inputs.tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.tag }} (fork build)
+          files: dist/oxibrowser-linux-amd64*
+          draft: false
+          prerelease: true
