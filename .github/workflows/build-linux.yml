@@ -21,7 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           ref: ${{ inputs.tag || github.sha }}
 
       - name: Install system dependencies
@@ -31,9 +30,6 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@1.96
       - uses: Swatinem/rust-cache@v2
-
-      - name: Fetch workspace dependencies (no-default-features workaround)
-        run: cargo fetch --locked
 
 
       - name: Build oxibrowser (browser feature, release)
